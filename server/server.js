@@ -248,6 +248,35 @@ app.get('/api/health', identifyUser, (req, res) => {
   });
 });
 
+/*
+ * Cache policy for API JSON — registered BEFORE the route mounts on purpose.
+ *
+ * It used to sit after the first few mounts, so `/api/courses` and `/api/auth`
+ * never saw it and answered with no edge directive at all: a CDN was free to
+ * keep a catalogue reply after an admin had already changed it. Anything mounted
+ * below inherits this; routes that need their own header (uploads) set it later.
+ */
+app.use('/api', (req, res, next) => {
+  // Inside a mounted middleware `req.path` is relative to the mount, so the
+  // upload check is '/upload/…', not '/api/upload/…'.
+  if (!/^\/upload\//.test(req.path)) {
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Surrogate-Control', 'no-store');
+    /*
+     * A browser may keep a JSON GET when the server says nothing — heuristics
+     * differ by browser and by proxy, and a day-old `/api/jobs` or
+     * `/api/content` is exactly the "purana data" a visitor notices. `no-cache`
+     * keeps the cheap 304 revalidation (the body still comes from the ETag) but
+     * forbids reusing the body without asking first. Routes that genuinely want
+     * browser caching (uploads, sitemap) set their own header and are exempt.
+     */
+    if (req.method === 'GET' && !res.getHeader('Cache-Control')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+  next();
+});
+
 // Mount Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/courses', require('./routes/courseRoutes'));
@@ -255,18 +284,6 @@ app.use('/api/curriculum', require('./routes/curriculumRoutes'));
 app.use('/api/lms', require('./routes/lmsRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/coupons', require('./routes/couponRoutes'));
-// API JSON changes the instant an admin saves; an edge copy of it is stale
-// content by definition. Uploads are exempt (they set their own immutable
-// headers), so this only covers the JSON half.
-app.use('/api', (req, res, next) => {
-  // Inside a mounted middleware `req.path` is relative to the mount, so the
-  // upload check is '/upload/…', not '/api/upload/…'.
-  if (!/^\/upload\//.test(req.path)) {
-    res.setHeader('CDN-Cache-Control', 'no-store');
-  }
-  next();
-});
-
 app.use('/api/leads/apply', applyLimiter);
 app.use('/api/leads', require('./routes/leadRoutes'));
 // The cookie banner's decision — public write, staff-only read (see the route file).

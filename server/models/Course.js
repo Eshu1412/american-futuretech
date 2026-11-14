@@ -373,5 +373,10 @@ const CourseSchema = new mongoose.Schema({
   },
 });
 
+// Any course write (admin panel, LMS portal visibility toggle, seeds) drops the
+// cached public catalogue, so the site can never keep showing a course the admin
+// just hid — or hide one just published.
+require('../utils/cacheInvalidation').invalidatePublicOnChange(CourseSchema, 'Course');
+
 module.exports = mongoose.model('Course', CourseSchema);
 module.exports.normalizeCourseTool = normalizeCourseTool;

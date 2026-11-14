@@ -983,4 +983,9 @@ const SiteSettingsSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+// Every settings write — bulk CMS save, inline editor publish, reset, header or
+// footer update — drops the cached public reply, so the next visitor request
+// reads the document that was just saved instead of the previous one.
+require('../utils/cacheInvalidation').invalidatePublicOnChange(SiteSettingsSchema, 'SiteSettings');
+
 module.exports = mongoose.model('SiteSettings', SiteSettingsSchema);
