@@ -17,6 +17,7 @@ import {
   isEditorUi,
   loadRoute,
   merged,
+  noteRouteVersion,
   pathKey,
   pendingRoutes,
   stage as stageInStore,
@@ -426,7 +427,9 @@ export default function SiteEditor() {
       const rejections = normalizeRejections(res.data);
       const refused = new Set(rejections.map((r) => `${r.kind}:${r.key}`));
 
-      // This is what every visitor sees now.
+      // This is what every visitor sees now. Record the version it was saved at
+      // so a stale GET still in flight cannot roll the page back afterwards.
+      noteRouteVersion(state.route, res.data.version);
       setSaved(state.route, res.data.text || {}, res.data.images || {});
       // Accepted drafts are live, so only the refused ones stay staged — the
       // admin can see them, fix them, and publish again.

@@ -46,6 +46,10 @@ const sendCachedJson = (res, { payload, req }) => {
   const etag = `W/"${crypto.createHash('sha1').update(body).digest('base64url')}"`;
 
   res.set('Cache-Control', 'no-cache');
+  // A CDN in front of the API keeps its own copy regardless of the browser
+  // header; without this an edge could serve yesterday's settings after a save.
+  res.set('CDN-Cache-Control', 'no-store');
+  res.set('Surrogate-Control', 'no-store');
   res.set('ETag', etag);
 
   if (req?.headers?.['if-none-match']?.split(',').map((v) => v.trim()).includes(etag)) {
@@ -338,6 +342,21 @@ const updateSiteSettings = async (req, res) => {
     // PUT /api/settings/payment-gateway endpoint instead.
     if (payload.paymentGateway) delete payload.paymentGateway;
 
+    /*
+     * The inline site editor's overrides are NOT part of this document save.
+     *
+     * Every admin screen (Content CMS, Header, Footer, Site Images, Props) saves
+     * the WHOLE settings object it loaded on mount. If that object still carries
+     * the overrides from before a page was edited, `settings.set(payload)` writes
+     * the old map back and the inline editor's published text silently reverts —
+     * the admin sees the change, then it disappears on the next refresh.
+     *
+     * They have their own endpoints (`PUT /api/settings/site-editor`) and are
+     * only ever written there, so a bulk save can no longer clobber them.
+     */
+    delete payload.textOverrides;
+    delete payload.imageOverrides;
+
     let settings = await SiteSettings.findOne();
     if (!settings) {
       settings = new SiteSettings(payload);
@@ -472,9 +491,15 @@ const getSiteEditorOverrides = async (req, res) => {
     }
 
     const settings = await SiteSettings.findOne().lean();
+    // Never let a browser or an edge answer this from an older copy: the whole
+    // point of the request is "what is saved right now".
+    res.set('Cache-Control', 'no-store, must-revalidate');
+    res.set('CDN-Cache-Control', 'no-store');
+    res.set('Surrogate-Control', 'no-store');
     return res.status(200).json({
       success: true,
       route,
+      version: settings?.updatedAt || null,
       text: settings?.textOverrides?.[route] || {},
       images: settings?.imageOverrides?.[route] || {},
     });
@@ -569,6 +594,7 @@ const saveSiteEditorOverrides = async (req, res) => {
     return res.status(200).json({
       success: true,
       route,
+      version: settings.updatedAt || null,
       text: routeText,
       images: routeImages,
       saved: accepted,

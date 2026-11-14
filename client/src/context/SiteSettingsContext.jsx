@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { applySiteTheme } from '../lib/siteTheme';
 
@@ -106,6 +106,10 @@ const readInitialSettings = () => {
 export function SiteSettingsProvider({ children }) {
   const [settings, setSettings] = useState(readInitialSettings);
   const [loading, setLoading] = useState(() => !readInitialSettings());
+  /* Version of the settings currently on screen, so an out-of-order reply
+     cannot roll the page back to older content. */
+  const appliedVersion = useRef(Date.parse(readInitialSettings()?.updatedAt || 0) || 0);
+  const lastFetchAt = useRef(0);
 
   /*
    * Paint the CMS "Appearance" tab onto the page.
@@ -136,11 +140,27 @@ export function SiteSettingsProvider({ children }) {
    *     rather than parsed into the state
    */
   const fetchSettings = async () => {
+    lastFetchAt.current = Date.now();
     const attempts = 3;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
         const res = await axios.get('/api/settings', { params: { t: Date.now() } });
         if (isSettingsReply(res.data)) {
+          /*
+           * Never let an OLDER reply overwrite newer content.
+           *
+           * Two requests can land out of order (a background revalidation
+           * started before a save, answered after it), and an edge cache may
+           * answer with the previous document. Applying that reply made an
+           * admin's change appear and then vanish again. The document carries
+           * `updatedAt`, so a reply that is older than what is already on screen
+           * is ignored instead of painted.
+           */
+          const version = Date.parse(res.data.settings?.updatedAt || 0) || 0;
+          if (version && version < appliedVersion.current) {
+            break;
+          }
+          appliedVersion.current = Math.max(appliedVersion.current, version);
           setSettings(res.data.settings);
           writeCachedSettings(res.data.settings);
           break;
@@ -156,6 +176,23 @@ export function SiteSettingsProvider({ children }) {
 
   useEffect(() => {
     fetchSettings();
+  }, []);
+
+  /*
+   * Coming back to the tab is the moment a stale page is most visible: an admin
+   * saves in one tab, returns to the public site in another, and expects the new
+   * wording. Revalidate on focus (throttled), instead of waiting for a reload.
+   */
+  useEffect(() => {
+    const onFocus = () => {
+      if (Date.now() - lastFetchAt.current < 15000) return;
+      fetchSettings();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') onFocus();
+    });
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
 
   return (

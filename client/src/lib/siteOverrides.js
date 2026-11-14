@@ -662,6 +662,18 @@ export const setSaved = (route, text = {}, images = {}) => {
   emit();
 };
 
+/* Newest settings `updatedAt` seen per route. A GET that was in flight while the
+   admin published can land afterwards with the pre-publish snapshot; without
+   this it would repaint the page with the old wording right after the save. */
+const savedVersion = new Map();
+
+/** Record the server version a publish returned, so late replies can't undo it. */
+export const noteRouteVersion = (route, version) => {
+  const stamp = Date.parse(version || 0) || 0;
+  if (!route || !stamp) return;
+  savedVersion.set(route, Math.max(savedVersion.get(route) || 0, stamp));
+};
+
 export const loadRoute = async (route) => {
   setRoute(route);
   state.loading = true;
@@ -672,6 +684,12 @@ export const loadRoute = async (route) => {
     if (res.data?.success) {
       const text = res.data.text || {};
       const images = res.data.images || {};
+      const version = Date.parse(res.data.version || 0) || 0;
+      if (version && version < (savedVersion.get(route) || 0)) {
+        // Older than what is already on screen (a publish landed first): keep it.
+        return { text: state.saved.text, images: state.saved.images };
+      }
+      if (version) savedVersion.set(route, version);
       if (state.route === route) {
         setSaved(route, text, images);
       } else {
