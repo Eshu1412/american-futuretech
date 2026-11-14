@@ -459,7 +459,19 @@ const normalizeEntry = (key, entry, kind) => {
   const value = typeof entry === 'string' ? entry : entry?.value;
   if (typeof value !== 'string') return { reason: 'no value was captured for it' };
 
-  const trimmed = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  let trimmed = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+
+  /*
+   * Collapse whitespace in TEXT values only. A sentence copied from a document
+   * arrives with runs of spaces or newlines; HTML paints those as one space, but
+   * the value is stored verbatim and written into the page's text node, so the
+   * indentation showed up as a gap ("          1-on-1" was live). Image URLs are
+   * left exactly as given — they are addresses, not prose.
+   */
+  if (kind !== 'image') {
+    trimmed = trimmed.replace(/[\s\u00a0]+/g, ' ').trim();
+  }
+
   if (kind === 'image') {
     if (!isSafeImageUrl(trimmed)) {
       return { reason: `the image URL must start with https:// (or /) and stay under ${EDITOR_LIMITS.imageUrlLength} characters` };

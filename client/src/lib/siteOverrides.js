@@ -14,6 +14,19 @@ import { isRasterArtwork } from '../data/siteImages';
  * break a page.
  */
 
+/**
+ * Collapse the whitespace a browser renders as a single space anyway.
+ *
+ * An edit saved from a contenteditable field can carry pasted indentation or
+ * runs of spaces ("          1-on-1" was live on the site). HTML collapses those
+ * when it paints, but the value is written into a text node verbatim, so the
+ * spacing leaked into places where it shows — and `title` / `aria-label` style
+ * values kept it for real. Normalising on the way in and on the way out means
+ * both new edits and edits already stored look like the sentence the admin
+ * typed.
+ */
+export const tidyText = (value) => String(value ?? '').replace(/[\s\u00a0]+/g, ' ').trim();
+
 const SKIP_TAGS = new Set([
   'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE', 'SVG', 'PATH', 'IFRAME',
 ]);
@@ -191,16 +204,26 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
 
     const current = node.nodeValue;
     const trimmed = current.trim();
+    const wanted = tidyText(entry.value);
     const hasOriginal = typeof entry.original === 'string' && entry.original.length > 0;
 
-    if (trimmed === entry.value) {                           // already applied
+    // An explicitly emptied value still blanks the text; only runs of padding
+    // collapse. Without this, clearing a line and saving would silently keep the
+    // old sentence on screen.
+    if (!wanted) {
+      node.nodeValue = '';
+      applied.set(key, { kind: 'text', node, original: trimmed });
+      return;
+    }
+
+    if (tidyText(trimmed) === wanted) {                           // already applied
       if (!applied.has(key)) {
         applied.set(key, { kind: 'text', node, original: hasOriginal ? entry.original : trimmed });
       }
       return;
     }
 
-    if (hasOriginal && trimmed !== entry.original) {
+    if (hasOriginal && tidyText(trimmed) !== tidyText(entry.original)) {
       /*
        * The wording at this position is not the wording this edit replaced.
        *
@@ -219,12 +242,12 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
        */
       const rescuedElsewhere = allTextNodes.some((other) => (
         other !== node && !touchedNodes.has(other) && other.nodeValue
-        && other.nodeValue.trim() === entry.original
+        && tidyText(other.nodeValue) === tidyText(entry.original)
       ));
       if (rescuedElsewhere) return;
     }
 
-    node.nodeValue = current.replace(trimmed, entry.value);
+    node.nodeValue = wanted ? current.replace(trimmed, wanted) : current;
     // `trimmed` (what was actually on screen) is the honest value to restore on
     // a revert, whether or not it matched the stored original.
     applied.set(key, { kind: 'text', node, original: trimmed });
@@ -256,14 +279,16 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
     const candidates = allTextNodes.filter((node) => !touchedNodes.has(node));
     orphans.forEach((key) => {
       const entry = text[key];
-      const wanted = entry.original.trim();
-      const node = candidates.find((n) => !touchedNodes.has(n) && n.nodeValue.trim() === wanted);
+      const wantedSource = tidyText(entry.original);
+      const node = candidates.find((n) => !touchedNodes.has(n) && tidyText(n.nodeValue) === wantedSource);
       if (!node) return;
 
       touchedNodes.add(node);
       const current = node.nodeValue;
       const trimmed = current.trim();
-      if (trimmed !== entry.value) node.nodeValue = current.replace(trimmed, entry.value);
+      const wanted = tidyText(entry.value);
+      if (!wanted) node.nodeValue = '';
+      else if (tidyText(trimmed) !== wanted) node.nodeValue = current.replace(trimmed, wanted);
       applied.set(key, { kind: 'text', node, original: entry.original });
     });
   }
