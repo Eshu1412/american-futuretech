@@ -21,6 +21,8 @@
     "set:fee": "node scripts/set-course-reservation-fee.js",
     "verify:payments": "node scripts/verify-payments.js",
     "verify:cms": "node scripts/verify-cms-settings.js",
+    "verify:cms-consistency": "node scripts/verify-cms-consistency.js",
+    "verify:cms-browser": "node scripts/verify-cms-browser-revalidation.js",
     "verify:auth": "node scripts/verify-auth.js",
     "verify:editor": "node scripts/verify-site-editor.js",
     "verify:editor:browser": "node scripts/verify-site-editor-browser.js",

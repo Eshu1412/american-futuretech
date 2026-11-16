@@ -109,6 +109,7 @@ export function SiteSettingsProvider({ children }) {
   /* Version of the settings currently on screen, so an out-of-order reply
      cannot roll the page back to older content. */
   const appliedVersion = useRef(Date.parse(readInitialSettings()?.updatedAt || 0) || 0);
+  const appliedContentVersion = useRef(Number(readInitialSettings()?.contentVersion) || 0);
   const lastFetchAt = useRef(0);
 
   /*
@@ -161,6 +162,18 @@ export function SiteSettingsProvider({ children }) {
             break;
           }
           appliedVersion.current = Math.max(appliedVersion.current, version);
+
+          /*
+           * The numeric version is the server's own counter and the same one the
+           * CMS save uses for its concurrency check, so it is the primary guard:
+           * two saves can share a millisecond, a counter can never tie. A reply
+           * older than what is on screen is dropped, not painted.
+           */
+          const counter = Number(res.data.settings?.contentVersion);
+          if (Number.isFinite(counter)) {
+            if (counter < appliedContentVersion.current) break;
+            appliedContentVersion.current = counter;
+          }
           setSettings(res.data.settings);
           writeCachedSettings(res.data.settings);
           break;
@@ -184,15 +197,22 @@ export function SiteSettingsProvider({ children }) {
    * wording. Revalidate on focus (throttled), instead of waiting for a reload.
    */
   useEffect(() => {
+    /* Focus fires on every click into the page, so it is throttled. Returning to
+       the tab is different: the user was looking elsewhere and expects the site as
+       it is now, so that always revalidates (a conditional GET, usually a 304). */
     const onFocus = () => {
-      if (Date.now() - lastFetchAt.current < 15000) return;
+      if (Date.now() - lastFetchAt.current < 5000) return;
       fetchSettings();
     };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchSettings();
+    };
     window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') onFocus();
-    });
-    return () => window.removeEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   return (

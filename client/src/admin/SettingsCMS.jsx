@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
+import { contentVersionOf, isStaleContentError, staleContentMessage } from '../lib/contentVersion';
 import {
   Settings,
   Shield,
@@ -448,7 +449,16 @@ export default function SettingsCMS() {
       // Send only the CMS-owned sections: the inline editor's overrides and the
       // gateway block belong to other endpoints and made this request large
       // enough to be refused with a 413 (see stripNonCmsFields above).
-      const res = await axios.put('/api/settings', stripNonCmsFields(settings), {
+      /*
+       * This screen posts the whole CMS document. Sending the version it was
+       * loaded from lets the server refuse the write if another module (or
+       * another admin) published in the meantime, instead of silently restoring
+       * every section from this older snapshot.
+       */
+      const res = await axios.put('/api/settings', {
+        ...stripNonCmsFields(settings),
+        expectedVersion: contentVersionOf(settings),
+      }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
@@ -468,8 +478,13 @@ export default function SettingsCMS() {
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err.response?.data?.message || 'Failed to save settings'
+        message: isStaleContentError(err)
+          ? staleContentMessage(err)
+          : (err.response?.data?.message || 'Failed to save settings')
       });
+      // A refused stale save leaves this form invalid: adopt the current content
+      // so the admin edits against what is actually published.
+      if (isStaleContentError(err)) fetchData();
     } finally {
       setSaving(false);
     }

@@ -533,6 +533,33 @@ const SiteSettingsSchema = new mongoose.Schema({
     default: false,
   },
 
+  /*
+   * Monotonic content version, owned by the server.
+   *
+   * Every successful CMS write increments it, so a client (an open tab, a
+   * second device, a form that has been sitting open for an hour) can tell
+   * whether the content it is holding is still the current one. It is also the
+   * concurrency token: a save must state which version it was made from, and a
+   * save made from an older version is refused instead of overwriting whatever
+   * was published in between.
+   *
+   * `updatedAt` still comes from mongoose timestamps and remains the human-facing
+   * "last published" time; the counter is what clients compare, because two
+   * saves can share a millisecond.
+   */
+  contentVersion: {
+    type: Number,
+    default: 0,
+  },
+
+  /* The sections the last write touched (top-level keys / editor routes).
+     Diagnostic only: it lets support answer "what changed last?" without
+     diffing two 150 kB documents. */
+  lastChangedSections: {
+    type: [String],
+    default: [],
+  },
+
   // 🌟 CHECKOUT COPY — Admin → Settings → "Checkout & Tuition".
   checkout: {
     type: CheckoutCopySchema,

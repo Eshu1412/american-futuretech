@@ -197,7 +197,10 @@ const buildPublicSettingsPayload = async (includeEditorMaps) => {
 };
 
 // Document fields mongoose manages — never written back from a request body.
-const SYSTEM_PATHS = ['_id', '__v', 'createdAt', 'updatedAt'];
+/* Fields the server owns. A request body may never write them: the version is
+   incremented by the write path itself, and letting a client post its own value
+   would let a stale form "win" the concurrency check it is supposed to lose. */
+const SYSTEM_PATHS = ['_id', '__v', 'createdAt', 'updatedAt', 'contentVersion', 'lastChangedSections', 'expectedVersion'];
 
 const sanitizeSettingsPayload = (body) => {
   const clean = {};
@@ -325,6 +328,46 @@ const findUnstorablePaths = (body) => {
 // @desc    Update site settings
 // @route   PUT /api/settings
 // @access  Private (SuperAdmin, Admin)
+/**
+ * The content version a save was made from.
+ *
+ * Accepted from the body (`expectedVersion`) or the `x-content-version` header,
+ * because screens that save through a shared axios instance cannot always touch
+ * the payload. `null` means the caller did not state one — an older build, or a
+ * script — and the save is allowed for now so nothing breaks; the mismatch check
+ * only ever refuses a save that explicitly claims an outdated version.
+ */
+const readExpectedVersion = (req) => {
+  const fromBody = req.body?.expectedVersion;
+  if (fromBody !== undefined && fromBody !== null && fromBody !== '') {
+    const value = Number(fromBody);
+    if (Number.isFinite(value) && value >= 0) return Math.floor(value);
+  }
+  const header = req.get ? req.get('x-content-version') : undefined;
+  if (header !== undefined) {
+    const value = Number(header);
+    if (Number.isFinite(value) && value >= 0) return Math.floor(value);
+  }
+  return null;
+};
+
+/** Top-level sections whose value actually differs after a save. */
+const changedSections = (before, after, keys) => keys.filter((key) => {
+  try {
+    return JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]);
+  } catch (error) {
+    return true;
+  }
+});
+
+/** Bump the server-owned content version and remember what changed. */
+const stampContentVersion = (settings, sections) => {
+  settings.contentVersion = (Number(settings.contentVersion) || 0) + 1;
+  const unique = [...new Set((sections || []).filter(Boolean))].slice(0, 25);
+  settings.lastChangedSections = unique;
+  return settings.contentVersion;
+};
+
 const updateSiteSettings = async (req, res) => {
   try {
     const ignoredPaths = findUnstorablePaths(req.body);
@@ -357,13 +400,82 @@ const updateSiteSettings = async (req, res) => {
     delete payload.textOverrides;
     delete payload.imageOverrides;
 
-    let settings = await SiteSettings.findOne();
-    if (!settings) {
-      settings = new SiteSettings(payload);
-    } else {
-      settings.set(payload);
+    let settings = await SiteSettings.findOne().lean();
+
+    /*
+     * Optimistic concurrency, enforced by the DATABASE — not by a read-then-write.
+     *
+     * Every CMS screen posts the whole settings document it loaded on mount, so
+     * two screens (or two admins, or the same admin in two tabs) can hold
+     * different snapshots, and the later save silently restores the sections the
+     * other one had already changed: "maine update kiya, phir purana ho gaya".
+     *
+     * A save states the version it was made from, and the write only happens if
+     * that version is still current — as part of the same atomic MongoDB update.
+     * Checking first and writing afterwards looked correct but both requests read
+     * the same version, both passed, and both wrote (the concurrency test caught
+     * exactly that). Now the loser matches no document and gets a 409 instead of
+     * overwriting the winner.
+     */
+    const expectedVersion = readExpectedVersion(req);
+    const currentVersion = Number(settings?.contentVersion) || 0;
+    if (expectedVersion !== null && expectedVersion !== currentVersion) {
+      return res.status(409).json({
+        success: false,
+        code: 'STALE_CONTENT',
+        message:
+          'The website content changed after this form was opened, so this save was not applied. '
+          + 'Reload the page to get the latest content, then make your change again.',
+        currentVersion,
+        currentUpdatedAt: settings?.updatedAt || null,
+        lastChangedSections: settings?.lastChangedSections || [],
+      });
     }
-    await settings.save();
+
+    if (!settings) {
+      settings = await SiteSettings.create({
+        ...payload,
+        contentVersion: 1,
+        lastChangedSections: Object.keys(payload).slice(0, 25),
+      });
+    } else {
+      const filter = { _id: settings._id };
+      if (expectedVersion !== null) {
+        // A document created before the counter existed has no field at all, and
+        // "version 0" must still be able to save once.
+        if (expectedVersion === 0) {
+          filter.$or = [{ contentVersion: 0 }, { contentVersion: { $exists: false } }];
+        } else {
+          filter.contentVersion = expectedVersion;
+        }
+      }
+
+      const sections = changedSections(settings, payload, Object.keys(payload));
+      const updated = await SiteSettings.findOneAndUpdate(
+        filter,
+        {
+          $set: { ...payload, lastChangedSections: sections.slice(0, 25) },
+          $inc: { contentVersion: 1 },
+        },
+        { new: true, runValidators: false },
+      );
+
+      if (!updated) {
+        const now = await SiteSettings.findOne().lean();
+        return res.status(409).json({
+          success: false,
+          code: 'STALE_CONTENT',
+          message:
+            'The website content changed while this save was being written, so it was not applied. '
+            + 'Reload the page to get the latest content, then make your change again.',
+          currentVersion: Number(now?.contentVersion) || 0,
+          currentUpdatedAt: now?.updatedAt || null,
+          lastChangedSections: now?.lastChangedSections || [],
+        });
+      }
+
+      settings = updated;
+    }
 
     // The public reply is cached: drop it so the next visitor (and the admin's
     // own browser, on reload) sees this save instead of the previous document.
@@ -381,6 +493,8 @@ const updateSiteSettings = async (req, res) => {
     return res.status(200).json({
       success: true,
       settings,
+      contentVersion: settings.contentVersion,
+      changedSections: settings.lastChangedSections,
       ignoredPaths,
       warning: ignoredPaths.length
         ? `These fields are not part of the settings schema and were NOT saved: ${ignoredPaths.join(', ')}`
@@ -512,6 +626,7 @@ const getSiteEditorOverrides = async (req, res) => {
       success: true,
       route,
       version: settings?.updatedAt || null,
+      contentVersion: Number(settings?.contentVersion) || 0,
       text: settings?.textOverrides?.[route] || {},
       images: settings?.imageOverrides?.[route] || {},
     });
@@ -591,6 +706,10 @@ const saveSiteEditorOverrides = async (req, res) => {
     settings.imageOverrides = imageMap;
     settings.markModified('textOverrides');
     settings.markModified('imageOverrides');
+    // A publish is a content change like any other: it moves the version, so open
+    // tabs and other devices revalidate, and a bulk save made from an older
+    // snapshot is refused instead of undoing it.
+    stampContentVersion(settings, [`overrides:${route}`]);
     await settings.save();
     publicCache.invalidate();
 
@@ -607,6 +726,7 @@ const saveSiteEditorOverrides = async (req, res) => {
       success: true,
       route,
       version: settings.updatedAt || null,
+      contentVersion: settings.contentVersion,
       text: routeText,
       images: routeImages,
       saved: accepted,
@@ -643,6 +763,7 @@ const resetSiteEditorRoute = async (req, res) => {
     settings.imageOverrides = imageMap;
     settings.markModified('textOverrides');
     settings.markModified('imageOverrides');
+    stampContentVersion(settings, [`overrides:${route}`]);
     await settings.save();
     publicCache.invalidate();
 

@@ -467,8 +467,22 @@ const run = async () => {
     check('Admission notice persists',
       savedSettings.admissionNotice === 'Spring 2026 Admissions Open',
       `got "${savedSettings.admissionNotice}"`);
-    check('Site-editor override maps are still accepted without warnings',
-      Boolean(savedSettings.textOverrides?.['/privacy']) && Boolean(savedSettings.imageOverrides?.['/about']));
+    /*
+     * The override maps have their own endpoint now.
+     *
+     * This check used to require the opposite: a bulk CMS save had to persist
+     * whatever override maps the screen happened to be holding. That is exactly
+     * the bug — a module that loaded an hour ago wrote its stale map back and
+     * undid a published edit. A bulk save must now leave them untouched and must
+     * not report the maps as unknown fields either.
+     */
+    const overrideWarnings = (teamSave.json?.ignoredPaths || [])
+      .filter((field) => field.startsWith('textOverrides') || field.startsWith('imageOverrides'));
+    check('Bulk save leaves the site-editor override maps to their own endpoint',
+      !savedSettings.textOverrides?.['/privacy']
+      && !savedSettings.imageOverrides?.['/about']
+      && overrideWarnings.length === 0,
+      `warnings: ${JSON.stringify(overrideWarnings)}`);
 
     // 12. Career Paths — the shared "Unlock Your Potential" checklist that the
     //     client edits from Admin → Settings. The point of the block is "add a
