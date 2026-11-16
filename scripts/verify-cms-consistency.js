@@ -120,23 +120,43 @@ const stopServer = async (child) => {
       Number.isFinite(startVersion),
       `contentVersion=${JSON.stringify(base.contentVersion)}`);
 
+    /*
+     * Production documents were created before `contentVersion` existed, so the
+     * field is genuinely absent on disk even though mongoose hydrates it as 0.
+     * Reproduce that here: a legacy document must still be able to save once.
+     */
+    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connection.collection('sitesettings').updateOne({}, { $unset: { contentVersion: '' } });
+    await mongoose.disconnect();
+    const legacy = await request('PUT', '/api/settings', {
+      token,
+      body: { courses: { headline: 'Legacy Document Save' }, expectedVersion: 0 },
+    });
+    check('A document created before the version field existed can still save',
+      legacy.status === 200, `status ${legacy.status}`);
+    const afterLegacy = (await request('GET', '/api/settings')).json?.settings || {};
+    check('Legacy save started the version counter', Number(afterLegacy.contentVersion) === 1,
+      `contentVersion=${afterLegacy.contentVersion}`);
+
+    const legacyBase = afterLegacy;
     const untouchedSnapshot = {
-      footer: JSON.stringify(base.footer || {}),
-      headerMenu: JSON.stringify(base.headerMenu || {}),
-      siteImages: JSON.stringify(base.siteImages || {}),
+      footer: JSON.stringify(legacyBase.footer || {}),
+      headerMenu: JSON.stringify(legacyBase.headerMenu || {}),
+      siteImages: JSON.stringify(legacyBase.siteImages || {}),
     };
+    const baseVersion = Number(legacyBase.contentVersion);
 
     // ── 1. Partial save persists and does not touch other sections ─────────
     const headline = `Consistency Heading ${Date.now()}`;
     const firstSave = await request('PUT', '/api/settings', {
       token,
-      body: { courses: { ...(base.courses || {}), headline }, expectedVersion: startVersion },
+      body: { courses: { ...(legacyBase.courses || {}), headline }, expectedVersion: baseVersion },
     });
     check('Versioned save is accepted', firstSave.status === 200 && firstSave.json?.success === true,
       `status ${firstSave.status}`);
     check('Save response carries the incremented version',
-      firstSave.json?.contentVersion === startVersion + 1,
-      `got ${firstSave.json?.contentVersion}, expected ${startVersion + 1}`);
+      firstSave.json?.contentVersion === baseVersion + 1,
+      `got ${firstSave.json?.contentVersion}, expected ${baseVersion + 1}`);
 
     const afterFirst = (await request('GET', '/api/settings')).json?.settings || {};
     check('Saved heading is readable from the database', afterFirst?.courses?.headline === headline,
@@ -151,7 +171,7 @@ const stopServer = async (child) => {
     // ── 2. A stale form cannot overwrite newer content ─────────────────────
     const stale = await request('PUT', '/api/settings', {
       token,
-      body: { courses: { ...(base.courses || {}), headline: 'STALE OVERWRITE' }, expectedVersion: startVersion },
+      body: { courses: { ...(base.courses || {}), headline: 'STALE OVERWRITE' }, expectedVersion: baseVersion },
     });
     check('Stale submission is refused with 409', stale.status === 409 && stale.json?.code === 'STALE_CONTENT',
       `status ${stale.status}`);
