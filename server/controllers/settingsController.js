@@ -50,6 +50,14 @@ const sendCachedJson = (res, { payload, req }) => {
   // header; without this an edge could serve yesterday's settings after a save.
   res.set('CDN-Cache-Control', 'no-store');
   res.set('Surrogate-Control', 'no-store');
+  /*
+   * The content version travels as a header too, not only inside the body: a
+   * proxy that re-serialises or truncates the JSON cannot hide it, and support
+   * can answer "which version is this device seeing?" with a single HEAD/GET
+   * without reading a 150 kB document.
+   */
+  const contentVersion = Number(payload?.settings?.contentVersion);
+  if (Number.isFinite(contentVersion)) res.set('X-Content-Version', String(contentVersion));
   res.set('ETag', etag);
 
   if (req?.headers?.['if-none-match']?.split(',').map((v) => v.trim()).includes(etag)) {

@@ -200,6 +200,74 @@ const stopServer = async (child) => {
     check('Database holds exactly the winning value', afterRace?.courses?.headline === raceWinner,
       `expected "${raceWinner}", got "${afterRace?.courses?.headline}"`);
 
+    // ── 3b. Three admins on three DIFFERENT sections, at the same moment ──
+    const concurrentBase = (await request('GET', '/api/settings')).json?.settings || {};
+    const [hdr, ftr, imgs] = await Promise.all([
+      request('PUT', '/api/settings', {
+        token,
+        body: { headerMenu: [{ label: 'PARALLEL', path: '/', placement: 'main', order: 1, active: true }] },
+      }),
+      request('PUT', '/api/settings', {
+        token,
+        body: { footer: { ...(concurrentBase.footer || {}), badgeText: 'Parallel Footer' } },
+      }),
+      request('PUT', '/api/settings', {
+        token,
+        body: { siteImages: { ...(concurrentBase.siteImages || {}), heading: 'Parallel Images' } },
+      }),
+    ]);
+    check('Three disjoint section saves all succeed',
+      [hdr.status, ftr.status, imgs.status].every((s) => s === 200),
+      `statuses ${[hdr.status, ftr.status, imgs.status].join(', ')}`);
+    const afterParallel = (await request('GET', '/api/settings')).json?.settings || {};
+    check('All three disjoint writes are present in the database',
+      afterParallel?.headerMenu?.[0]?.label === 'PARALLEL'
+      && afterParallel?.footer?.badgeText === 'Parallel Footer'
+      && afterParallel?.siteImages?.heading === 'Parallel Images');
+
+    // ── 3c. Two stale tabs of the SAME screen both lose, data stays ───────
+    const tabBase = Number(afterParallel.contentVersion);
+    const winner = await request('PUT', '/api/settings', {
+      token,
+      body: { courses: { ...(concurrentBase.courses || {}), headline: 'TAB WINNER' }, expectedVersion: tabBase },
+    });
+    const staleA = await request('PUT', '/api/settings', {
+      token,
+      body: { courses: { ...(concurrentBase.courses || {}), headline: 'TAB A' }, expectedVersion: tabBase },
+    });
+    const staleB = await request('PUT', '/api/settings', {
+      token,
+      body: { courses: { ...(concurrentBase.courses || {}), headline: 'TAB B' }, expectedVersion: tabBase },
+    });
+    check('First tab wins, the other two stale tabs are refused',
+      winner.status === 200 && staleA.status === 409 && staleB.status === 409,
+      `statuses ${[winner.status, staleA.status, staleB.status].join(', ')}`);
+    check('A 409 reply carries no settings body to auto-apply',
+      staleA.json?.settings === undefined);
+    const afterTabs = (await request('GET', '/api/settings')).json?.settings || {};
+    check('Stale tabs cannot change the stored content', afterTabs?.courses?.headline === 'TAB WINNER',
+      `got "${afterTabs?.courses?.headline}"`);
+
+    // ── 3d. Server-owned fields cannot be forged from the browser ────────
+    const forgeBase = Number(afterTabs.contentVersion);
+    const forgedVersion = await request('PUT', '/api/settings', {
+      token,
+      body: {
+        courses: { ...(concurrentBase.courses || {}), headline: 'FORGE TEST' },
+        contentVersion: 999999,
+        lastChangedSections: ['everything'],
+        expectedVersion: forgeBase,
+      },
+    });
+    const afterForge = (await request('GET', '/api/settings')).json?.settings || {};
+    check('Client cannot set the server-owned content version',
+      afterForge?.contentVersion === forgeBase + 1,
+      `got ${afterForge?.contentVersion}, expected ${forgeBase + 1}`);
+    check('Client cannot set lastChangedSections',
+      JSON.stringify(afterForge?.lastChangedSections) !== JSON.stringify(['everything']),
+      JSON.stringify(afterForge?.lastChangedSections));
+    check('Versioned save still succeeds with forged fields present', forgedVersion.status === 200);
+
     // ── 4. Section-scoped saves (header / footer / images) stay safe ───────
     const footerSave = await request('PUT', '/api/settings', {
       token,
@@ -207,7 +275,11 @@ const stopServer = async (child) => {
     });
     const afterFooter = (await request('GET', '/api/settings')).json?.settings || {};
     check('Footer save succeeds', footerSave.status === 200);
-    check('Footer save keeps the newer heading', afterFooter?.courses?.headline === raceWinner);
+    // Later sections of this suite publish again, so compare against whatever is
+    // current now instead of the earlier race winner.
+    const expectedHeadline = afterForge?.courses?.headline;
+    check('Footer save keeps the newer heading', afterFooter?.courses?.headline === expectedHeadline,
+      `expected "${expectedHeadline}", got "${afterFooter?.courses?.headline}"`);
     check('Footer value is stored', afterFooter?.footer?.badgeText === 'Consistency Footer',
       `got "${afterFooter?.footer?.badgeText}"`);
 
@@ -228,8 +300,9 @@ const stopServer = async (child) => {
 
     const publicSettingsAfterOverride = (await request('GET', '/api/settings')).json?.settings || {};
     check('Inline publish does not touch CMS sections',
-      publicSettingsAfterOverride?.courses?.headline === raceWinner
-      && publicSettingsAfterOverride?.footer?.badgeText === 'Consistency Footer');
+      publicSettingsAfterOverride?.courses?.headline === expectedHeadline
+      && publicSettingsAfterOverride?.footer?.badgeText === 'Consistency Footer',
+      `headline "${publicSettingsAfterOverride?.courses?.headline}"`);
 
     const overrideRead = await request('GET', '/api/settings/site-editor?route=/regression-check');
     check('Overrides read carries the version',
@@ -254,6 +327,9 @@ const stopServer = async (child) => {
     check('Public settings read is not edge-cacheable',
       /no-store/.test(immediate.headers.get('cdn-cache-control') || ''),
       `cdn-cache-control: ${immediate.headers.get('cdn-cache-control')}`);
+    check('Content version is exposed as a response header',
+      Number(immediate.headers.get('x-content-version')) === Number(immediate.json?.settings?.contentVersion),
+      `x-content-version: ${immediate.headers.get('x-content-version')}`);
 
     // ── 7. Authorization ───────────────────────────────────────────────────
     const anonymous = await request('PUT', '/api/settings', { body: { courses: { headline: 'ANON' } } });

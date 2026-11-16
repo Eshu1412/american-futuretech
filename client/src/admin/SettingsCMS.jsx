@@ -476,15 +476,20 @@ export default function SettingsCMS() {
         }
       }
     } catch (err) {
+      /*
+       * A refused (409) save must NOT touch this form.
+       *
+       * It used to reload the latest content here, which wiped everything the
+       * admin had just typed — the exact opposite of what a conflict should do.
+       * The edits now stay on screen, unsaved, with a message that says nothing
+       * was published and that the page must be reloaded before saving again.
+       */
       setFeedback({
         type: 'error',
         message: isStaleContentError(err)
-          ? staleContentMessage(err)
+          ? `${staleContentMessage(err)} Your edits are still in this form — copy them if you need to, reload, then paste and save.`
           : (err.response?.data?.message || 'Failed to save settings')
       });
-      // A refused stale save leaves this form invalid: adopt the current content
-      // so the admin edits against what is actually published.
-      if (isStaleContentError(err)) fetchData();
     } finally {
       setSaving(false);
     }
