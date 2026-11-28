@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, Sparkles, Send, Lock, User, Mail, Phone, Calendar, ArrowRight } from 'lucide-react';
+import { X, CheckCircle, Sparkles, Send, Lock, User, Mail, Phone, Calendar, ArrowRight, MapPin } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../lib/api';
 
@@ -7,6 +7,12 @@ export default function LeadModal({ isOpen, onClose, preselectedCourse, courses 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  /* The client asked for the candidate's full details at enquiry time, not just
+     a phone number — admissions needs the address to issue paperwork. */
+  const [addressLine1, setAddressLine1] = useState('');
+  const [city, setCity] = useState('');
+  const [stateRegion, setStateRegion] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [targetCourse, setTargetCourse] = useState('');
   const [preferredBatch, setPreferredBatch] = useState('Weekend Live (2 Hours)');
   const [submitting, setSubmitting] = useState(false);
@@ -45,12 +51,22 @@ export default function LeadModal({ isOpen, onClose, preselectedCourse, courses 
       return;
     }
 
+    if (!addressLine1.trim() || !city.trim() || !stateRegion.trim() || !postalCode.trim()) {
+      setErrorMsg('Please add your full address (street, city, state and ZIP).');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await api.post('/leads/apply', {
         fullName,
         email,
         phone,
+        addressLine1,
+        city,
+        state: stateRegion,
+        postalCode,
+        country: 'United States',
         targetCourse: targetCourse || undefined,
         preferredBatch,
         marketingSource: 'Landing Page Modal',
@@ -195,6 +211,72 @@ export default function LeadModal({ isOpen, onClose, preselectedCourse, courses 
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Address — the candidate's full postal address */}
+              <div className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Street Address *
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      autoComplete="street-address"
+                      placeholder="123 Main Street, Apt 4B"
+                      value={addressLine1}
+                      onChange={(e) => setAddressLine1(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      City *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="address-level2"
+                      placeholder="Branchburg"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      State *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="address-level1"
+                      placeholder="NJ"
+                      value={stateRegion}
+                      onChange={(e) => setStateRegion(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                      ZIP Code *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="postal-code"
+                      placeholder="08876"
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all"
                     />
                   </div>
                 </div>

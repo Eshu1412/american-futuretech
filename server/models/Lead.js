@@ -40,6 +40,41 @@ const LeadSchema = new mongoose.Schema({
     required: [true, 'Phone number is required'],
     trim: true,
   },
+
+  /*
+   * Candidate address, captured with the enquiry.
+   *
+   * Optional at the schema level on purpose: older lead sources (checkout,
+   * contact form, chat widget) send name/email/phone only, and making the fields
+   * required here would reject those submissions at the model layer. The public
+   * admission form requires them in the UI, so everything it sends carries an
+   * address.
+   */
+  addressLine1: {
+    type: String,
+    trim: true,
+    default: '',
+  },
+  city: {
+    type: String,
+    trim: true,
+    default: '',
+  },
+  state: {
+    type: String,
+    trim: true,
+    default: '',
+  },
+  postalCode: {
+    type: String,
+    trim: true,
+    default: '',
+  },
+  country: {
+    type: String,
+    trim: true,
+    default: '',
+  },
   targetCourse: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Course',

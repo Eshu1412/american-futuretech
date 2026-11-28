@@ -3153,7 +3153,6 @@ export default function SettingsCMS() {
                       { key: 'missionVision', label: 'Mission & Vision' },
                       { key: 'charter', label: 'Academic charter' },
                       { key: 'pedagogy', label: 'Build-first pedagogy & stats' },
-                      { key: 'team', label: 'Leadership team' },
                       { key: 'sisterCompany', label: 'Sister company' },
                       { key: 'cta', label: 'Global vision CTA' },
                       { key: 'faqs', label: 'Admissions FAQ' },

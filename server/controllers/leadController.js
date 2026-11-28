@@ -26,7 +26,10 @@ const invalidTargetCourse = (res, message = 'Invalid targetCourse.') =>
 // @access  Public
 const createLead = async (req, res) => {
   try {
-    const { fullName, email, phone, targetCourse, preferredBatch, marketingSource, notes } = req.body;
+    const {
+      fullName, email, phone, targetCourse, preferredBatch, marketingSource, notes,
+      addressLine1, city, state, postalCode, country,
+    } = req.body;
 
     if (!fullName || !email || !phone) {
       return res.status(400).json({
@@ -48,6 +51,12 @@ const createLead = async (req, res) => {
       fullName,
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
+      // Address is optional for older lead sources, but stored whenever sent.
+      addressLine1: String(addressLine1 || '').trim(),
+      city: String(city || '').trim(),
+      state: String(state || '').trim(),
+      postalCode: String(postalCode || '').trim(),
+      country: String(country || '').trim(),
       targetCourse: courseObj ? courseObj._id : undefined,
       preferredBatch: preferredBatch || 'Weekend Live (2 Hours)',
       marketingSource: marketingSource || 'Landing Page Direct Apply',

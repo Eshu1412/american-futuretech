@@ -422,87 +422,10 @@ export default function AboutPage() {
           </section>
         )}
 
-        {/* ── Leadership & Faculty ──────────────────────────────────────── */}
-        {show('team') && leadership.length > 0 && (
-          <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl mb-10 text-left">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[rgb(var(--tw-sand-200))] border border-[rgb(var(--tw-gold-500)/40%)] text-[color:rgb(var(--tw-ink-900))] text-xs font-bold font-heading uppercase tracking-wider mb-4">
-                <Users className="w-3.5 h-3.5 text-[color:rgb(var(--tw-blue-700))]" />
-                <span>Leadership &amp; Faculty</span>
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-black font-heading text-[color:rgb(var(--tw-ink-900))] tracking-tight">
-                Led by Industry Practitioners
-              </h2>
-              <p className="text-sm text-gray-600 mt-2">
-                Learn directly from senior AI engineers, cybersecurity leaders, and data scientists who build production systems.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {leadership.map((person, idx) => (
-                <div key={idx} className="rounded-3xl bg-white border border-gray-200 shadow-xs hover:shadow-lg hover:border-[rgb(var(--tw-ink-900)/25%)] transition-all p-5 flex flex-col">
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      {person.image ? (
-                        <img src={person.image} alt={person.name} className="w-12 h-12 rounded-2xl object-cover border border-gray-200" />
-                      ) : (
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[rgb(var(--tw-ink-900))] to-[rgb(var(--tw-blue-700))] text-[color:rgb(var(--tw-gold-400))] font-black text-sm flex items-center justify-center">
-                          {person.name?.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                        </div>
-                      )}
-                      <div>
-                        <h3 className="text-base font-bold text-[color:rgb(var(--tw-ink-900))] leading-tight">{person.name}</h3>
-                        <p className="text-[11px] font-semibold text-[color:rgb(var(--tw-blue-700))]">{person.role}</p>
-                      </div>
-                    </div>
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[rgb(var(--tw-sand-200))] text-[color:rgb(var(--tw-ink-900))] whitespace-nowrap">
-                      {person.badge || 'Leadership'}
-                    </span>
-                  </div>
-
-                  {person.experience && (
-                    <div className="text-[11px] font-mono text-gray-500 mb-3 flex items-center gap-1.5">
-                      <BadgeCheck className="w-3.5 h-3.5 text-[color:rgb(var(--tw-blue-700))]" />
-                      {person.experience}
-                    </div>
-                  )}
-
-                  {/* An empty bio renders nothing at all, so a profile can be kept
-                      for its name and role without an "about" paragraph. */}
-                  {person.bio ? (
-                    <p className="text-[11px] text-gray-600 leading-relaxed flex-1 mb-4 line-clamp-4">
-                      {person.bio}
-                    </p>
-                  ) : (
-                    <div className="flex-1 mb-4" />
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    {(person.skills || []).slice(0, 4).map((sk, si) => (
-                      <span key={si} className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-                        {sk}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-[11px]">
-                    <span className="text-[color:rgb(var(--tw-blue-700))] font-semibold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Direct Cohort Mentor
-                    </span>
-                    {person.linkedin ? (
-                      <a href={person.linkedin} target="_blank" rel="noreferrer" className="text-[color:rgb(var(--tw-ink-900))] font-bold hover:underline flex items-center gap-1">
-                        <Linkedin className="w-3 h-3" /> Connect
-                      </a>
-                    ) : (
-                      <span className="text-gray-600 font-mono">Faculty</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
+        /* The public Leadership & Faculty roster was removed at the client's request:
+           candidates were shown the full team/client list there. The roster data is
+           kept in the CMS (SiteSettings.leadership), so nothing is lost — only the
+           public section is gone. */
         {/* ── Sister Company / Staffing Alliance ────────────────────────── */}
         {sisterCompany.enabled !== false && show('sisterCompany') && (
           <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl mb-10 text-left">

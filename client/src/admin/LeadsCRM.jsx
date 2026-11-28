@@ -404,6 +404,13 @@ export default function LeadsCRM() {
                     <span className="text-slate-400 block text-[10px]">Phone:</span>
                     <span className="font-semibold">{selectedLead.phone}</span>
                   </div>
+                  <div className="col-span-2">
+                    <span className="text-slate-400 block text-[10px]">Address:</span>
+                    <span className="font-semibold">
+                      {[selectedLead.addressLine1, selectedLead.city, selectedLead.state, selectedLead.postalCode]
+                        .filter(Boolean).join(', ') || 'Not provided'}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-slate-400 block text-[10px]">Marketing Source:</span>
                     <span className="font-semibold">{selectedLead.marketingSource || 'Landing Page'}</span>
