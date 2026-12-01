@@ -135,6 +135,20 @@ app.use(helmet({
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
       'frame-src': EMBEDDABLE_FRAME_SOURCES,
       'media-src': ["'self'", 'https:', 'blob:'],
+      // The LMS lesson player drives YouTube through the IFrame Player API, so
+      // the browser has to fetch `https://www.youtube.com/iframe_api`. With
+      // helmet's default `script-src 'self'` that request was refused, the
+      // player object was never created and EVERY lesson video stayed black
+      // (the iframe was allowed by frame-src, but nothing ever built it).
+      // Only the two YouTube API origins are added; no inline script is
+      // allowed and `script-src-attr 'none'` still blocks inline handlers.
+      'script-src': ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      // The player draws its poster frame from YouTube's thumbnail host before
+      // the first play; with `img-src 'self' data:` that frame was blocked, so
+      // an unplayed lesson still looked like a dead black box. Lessons may also
+      // carry CMS images hosted elsewhere, but thumbnails are the only remote
+      // image host the player itself needs.
+      'img-src': ["'self'", 'data:', 'https://i.ytimg.com', 'https://img.youtube.com'],
     },
   },
 }));
