@@ -8,6 +8,7 @@ import {
 import axios from 'axios';
 import confetti from 'canvas-confetti';
 import LessonNotes from './LessonNotes';
+import YouTubePlayer from '../components/YouTubePlayer';
 import { resolveVideoSource } from '../lib/videoEmbed';
 
 export default function LessonPlayer() {
@@ -366,6 +367,15 @@ export default function LessonPlayer() {
                 <BookOpen className="w-10 h-10 mx-auto mb-2 text-slate-500" />
                 <p className="text-sm">Select a lesson from the curriculum to start.</p>
               </div>
+            ) : lessonMedia.kind === 'iframe' && lessonMedia.provider === 'YouTube' ? (
+              /* YouTube lessons use our own controls (see YouTubePlayer): the
+                 embedded player's copy-link button and settings menu are what the
+                 client asked to remove. */
+              <YouTubePlayer
+                key={lessonMedia.src}
+                src={lessonMedia.src}
+                title={activeLesson?.title || 'Lesson video'}
+              />
             ) : lessonMedia.kind === 'iframe' ? (
               <iframe
                 key={lessonMedia.src}

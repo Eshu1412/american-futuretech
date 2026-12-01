@@ -906,9 +906,7 @@ const SiteSettingsSchema = new mongoose.Schema({
           active: true,
           links: [
             { label: 'Student LMS Classroom', url: '/student/login', order: 1 },
-            { label: 'Digital Credential Verification', url: '/certificate/AFT-CERT-AI9821', order: 2 },
             { label: 'Frequently Asked Questions', url: '/faq', order: 3 },
-            { label: 'Certifications', url: '/certifications/artificial-intelligence', order: 4 },
           ],
         },
         {
@@ -916,7 +914,6 @@ const SiteSettingsSchema = new mongoose.Schema({
           order: 4,
           active: true,
           links: [
-            { label: 'Enterprise Staff Console', url: '/admin/login', order: 1 },
             { label: 'Verified Employer Jobs', url: '/careers', order: 2 },
             { label: 'Career Support Framework', url: '/career-support', order: 3 },
           ],

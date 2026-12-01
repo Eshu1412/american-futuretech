@@ -18,6 +18,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { resolveVideoSource } from '../lib/videoEmbed';
+import YouTubePlayer from '../components/YouTubePlayer';
 
 const LIVE_CHIP = 'bg-red-500/15 text-red-200 border-red-400/40';
 const RECORDING_CHIP = 'bg-white/10 text-blue-100 border-white/25';
@@ -95,6 +96,16 @@ function StagePlayer({ item, media, clickToPlay = false }) {
             <span className="mt-1 block text-[11px] font-semibold text-blue-100/80">Play class recording</span>
           </span>
         </button>
+      );
+    }
+
+    // YouTube recordings use our own player: the embedded player's copy-link
+    // button and settings menu were removed at the client's request.
+    if (media.provider === 'YouTube' && started) {
+      return (
+        <div className="absolute inset-0">
+          <YouTubePlayer src={media.src} title={item.title} />
+        </div>
       );
     }
 

@@ -300,39 +300,6 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
               </Link>
             </div>
 
-            {/* Trust Microcopy Ledger */}
-            <div className="anim-hero-cta pt-5 w-full border-t border-hairline dark:border-slate-800">
-              {/* Boxed ledger: the three promises used to be bare text columns
-                  on the photograph, where the small lines had no edge to hold
-                  them. Each one is its own soft card now — pale rose surface,
-                  thin border, a shadow just deep enough to lift it off the
-                  gowns behind. */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left pt-2">
-                <div className="rounded-xl border border-[#f0d9d7] bg-[#fff9f8]/95 px-3.5 py-3 shadow-[0_10px_22px_-18px_rgba(0,32,96,0.55)] backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/80">
-                  <div className="text-sm font-bold text-slate-900 dark:text-white font-heading">
-                    <span>★ 4.9 / 5.0</span>
-                  </div>
-                  <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">Graduate Satisfaction</div>
-                </div>
-
-                <div className="rounded-xl border border-[#f0d9d7] bg-[#fff9f8]/95 px-3.5 py-3 shadow-[0_10px_22px_-18px_rgba(0,32,96,0.55)] backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/80">
-                  <div className="text-sm font-bold text-slate-900 dark:text-white font-heading">100% Verifiable</div>
-                  <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">Accredited US Registry</div>
-                </div>
-
-                <div className="col-span-2 rounded-xl border border-[#f0d9d7] bg-[#fff9f8]/95 px-3.5 py-3 shadow-[0_10px_22px_-18px_rgba(0,32,96,0.55)] backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/80 sm:col-span-1">
-                  <div data-no-edit="true" className="text-sm font-bold text-gold-700 dark:text-gold-300 font-heading font-mono">{`${depositAmount} Deposit`}</div>
-                  <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">Risk-Free Reservation</div>
-                </div>
-              </div>
-
-              {/* Cohort Intake Notice */}
-              <div className="mt-3.5 flex items-center gap-2 text-xs font-semibold text-blue-800 dark:text-blue-200">
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                <span>6-Month Training & 1-on-1 Personalized Mentorship · Admissions Open</span>
-              </div>
-            </div>
-
           </div>
 
           {/* ============================================================

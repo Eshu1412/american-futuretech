@@ -73,6 +73,26 @@ const visible = (items) =>
     .filter((item) => item && item.active !== false)
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
+/*
+ * Footer links the client asked to remove from the public site.
+ *
+ * Their target pages are gone too, and an existing database already stores these
+ * rows, so the defaults alone would not be enough — they are filtered out here as
+ * well, whichever CMS document is live.
+ */
+const RETIRED_LINKS = new Set([
+  'digital credential verification',
+  'certifications',
+  'enterprise staff console',
+]);
+const RETIRED_URLS = ['/certificate/', '/certifications/', '/admin/login'];
+const printLink = (link) => {
+  const label = String(link?.label || '').trim().toLowerCase();
+  const url = String(link?.url || '').trim().toLowerCase();
+  if (RETIRED_LINKS.has(label)) return false;
+  return !RETIRED_URLS.some((prefix) => url === prefix || url.startsWith(prefix));
+};
+
 export default function Footer({ onOpenLeadModal }) {
   const company = useCompanyInfo();
   const { settings } = useSiteSettings();
@@ -190,7 +210,7 @@ export default function Footer({ onOpenLeadModal }) {
                 {column.title}
               </h4>
               <ul className="space-y-2.5 text-xs text-[#FFD9D9]/80">
-                {visible(column.links).map((link, index) => (
+                {visible(column.links).filter(printLink).map((link, index) => (
                   <li key={link._id || `${link.label}-${index}`}>{renderLink(link, index)}</li>
                 ))}
               </ul>

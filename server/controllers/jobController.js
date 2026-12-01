@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Job = require('../models/Job');
+const Course = require('../models/Course');
 const JobApplication = require('../models/JobApplication');
 const AuditLog = require('../models/AuditLog');
 const { sendError } = require('../utils/apiError');
@@ -127,12 +128,50 @@ const getPublishedJobs = async (req, res) => {
       if (keyword) conditions.push({ location: { $regex: escapeRegex(keyword), $options: 'i' } });
     }
 
-    if (course && course !== 'All' && String(course).trim()) {
+    const requestedCourse = String(course || '').trim();
+    if (requestedCourse && requestedCourse !== 'All') {
+      /*
+       * The job board sends the course TITLE; admin tooling may send the id.
+       *
+       * Matching the literal title is what broke this filter: job rows carry the
+       * course id in `recommendedCourse`, while the copied `recommendedCourseTitle`
+       * drifted over time ("Data Science & Artificial Intelligence Program" vs
+       * "Data Science with AI Integration Program"), so a candidate choosing the
+       * Data Science track saw 5 of its 15 postings. The filter now matches the
+       * course id, the exact title, AND the track family — the first two
+       * meaningful words of the course title, matched as whole words so
+       * punctuation differences ("DevOps, & Cloud Computing") cannot hide rows.
+       */
+      let courseDoc = null;
+      if (isObjectId(requestedCourse)) {
+        courseDoc = await Course.findById(requestedCourse, 'title').lean().catch(() => null);
+      }
+      if (!courseDoc) {
+        courseDoc = await Course
+          .findOne({ title: { $regex: `^${escapeRegex(requestedCourse)}$`, $options: 'i' } }, 'title')
+          .lean()
+          .catch(() => null);
+      }
+
+      const courseTitle = courseDoc?.title || requestedCourse;
+      const genericWords = new Set([
+        'the', 'and', 'with', 'for', 'of', 'a', 'an', 'in', 'to', 'on',
+        'program', 'programs', 'track', 'course', 'training', 'certification',
+        'certifications', 'professional', 'fundamentals', 'integration', 'gen',
+      ]);
+      const familyWords = courseTitle
+        .split(/[^a-z0-9+#]+/i)
+        .map((word) => word.trim())
+        .filter((word) => word && !genericWords.has(word.toLowerCase()))
+        .slice(0, 2);
+
       const courseMatch = [
-        { recommendedCourseTitle: { $regex: escapeRegex(String(course).trim()), $options: 'i' } },
+        { recommendedCourseTitle: { $regex: escapeRegex(courseTitle), $options: 'i' } },
       ];
-      if (mongoose.Types.ObjectId.isValid(String(course))) {
-        courseMatch.push({ recommendedCourse: String(course) });
+      if (courseDoc?._id) courseMatch.push({ recommendedCourse: courseDoc._id });
+      if (familyWords.length === 2) {
+        const family = familyWords.map((word) => `(?=.*\\b${escapeRegex(word)}\\b)`).join('');
+        courseMatch.push({ recommendedCourseTitle: { $regex: family, $options: 'i' } });
       }
       conditions.push({ $or: courseMatch });
     }

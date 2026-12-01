@@ -474,8 +474,10 @@ export default function CareersPage() {
                     className="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-[rgb(var(--tw-ink-900))] truncate"
                   >
                     <option value="All">All Tracks</option>
+                    {/* The course id is the stable key: the job rows link their
+                        track by id, and titles have been renamed over time. */}
                     {courses.map(c => (
-                      <option key={c._id} value={c.title}>
+                      <option key={c._id} value={c._id}>
                         {c.title}
                       </option>
                     ))}
@@ -521,7 +523,9 @@ export default function CareersPage() {
                   )}
                   {selectedCourse !== 'All' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200 max-w-[220px] truncate">
-                      <span className="truncate">Track: {selectedCourse}</span>
+                      <span className="truncate">
+                        Track: {courses.find((c) => c._id === selectedCourse)?.title || selectedCourse}
+                      </span>
                       <button type="button" onClick={() => setSelectedCourse('All')} className="hover:text-red-600 p-0.5 cursor-pointer shrink-0">
                         <X className="w-3 h-3" />
                       </button>

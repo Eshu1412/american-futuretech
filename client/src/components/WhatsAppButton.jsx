@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 import useCompanyInfo from '../hooks/useCompanyInfo';
 
 export default function WhatsAppButton() {
   const location = useLocation();
-  const [isHovered, setIsHovered] = useState(false);
   const company = useCompanyInfo();
 
-  const phoneNumber = company.phone;
   const whatsappUrl = `https://wa.me/${company.phoneDigits}?text=${encodeURIComponent(
     `Hello ${company.siteName}, I would like to learn more about your fellowship programs and admissions.`,
   )}`;
@@ -20,23 +17,10 @@ export default function WhatsAppButton() {
   }
 
   return (
-    <div
-      className="fixed bottom-6 right-6 z-40 flex items-center"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Expanding Tooltip Pill on Hover */}
-      <div
-        className={`mr-3 px-3.5 py-2 rounded-2xl bg-[rgb(var(--tw-ink-900))] text-[#FFD9D9] border border-[rgb(var(--tw-blue-700))] shadow-xl text-xs font-medium transition-all duration-300 pointer-events-none hidden sm:flex items-center gap-2 ${
-          isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-2'
-        }`}
-      >
-        <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
-        <span>Chat on WhatsApp: <strong className="text-white">{phoneNumber}</strong></span>
-        <ArrowUpRight className="w-3.5 h-3.5 text-[color:rgb(var(--tw-gold-400))]" />
-      </div>
+    <div className="fixed bottom-6 right-6 z-40 flex items-center">
+      {/* The hover pill that printed the WhatsApp number was removed at the
+          client's request — the button now opens the chat directly. */}
 
-      {/* Floating Action Button */}
       <a
         href={whatsappUrl}
         target="_blank"

@@ -35,7 +35,6 @@ const FaqPage = lazy(() => import('./pages/FaqPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const CertificateVerificationPage = lazy(() => import('./pages/CertificateVerificationPage'));
-const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 
 // Lazy-loaded Student LMS Portal
 const StudentLogin = lazy(() => import('./lms/StudentLogin'));
@@ -221,7 +220,6 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/certificate/:certificateId" element={<CertificateVerificationPage />} />
-              <Route path="/certifications/:slug" element={<CertificationsPage />} />
 
               {/* Route Aliases */}
               <Route path="/login" element={<Navigate to="/student/login" replace />} />
