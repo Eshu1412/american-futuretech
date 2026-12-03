@@ -422,10 +422,10 @@ export default function AboutPage() {
           </section>
         )}
 
-        /* The public Leadership & Faculty roster was removed at the client's request:
+        {/* The public Leadership & Faculty roster was removed at the client's request:
            candidates were shown the full team/client list there. The roster data is
            kept in the CMS (SiteSettings.leadership), so nothing is lost — only the
-           public section is gone. */
+           public section is gone. */}
         {/* ── Sister Company / Staffing Alliance ────────────────────────── */}
         {sisterCompany.enabled !== false && show('sisterCompany') && (
           <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl mb-10 text-left">

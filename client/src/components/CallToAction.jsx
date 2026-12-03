@@ -74,7 +74,7 @@ export default function CallToAction({ onOpenLeadModal }) {
                   to="/checkout"
                   className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-white hover:text-[#FFD9D9] font-bold text-sm transition-all border-2 border-white/30 hover:border-white rounded-full text-center w-full sm:w-auto hover:bg-white/10"
                 >
-                  <span data-no-edit="true">{`Reserve Seat Online (${depositAmount})`}</span>
+                  <span data-no-edit="true">Enroll Now</span>
                 </Link>
               </div>
             </div>

@@ -268,12 +268,12 @@ export const DEFAULT_TOOL_CATEGORIES = [
     label: 'Governance, Risk & Compliance',
     color: 'emerald',
     tools: [
-      { name: 'OneTrust', logo: '' },
-      { name: 'ServiceNow GRC', logo: '' },
-      { name: 'Drata', logo: '' },
-      { name: 'Vanta', logo: '' },
-      { name: 'BigID', logo: '' },
-      { name: 'Collibra', logo: '' },
+      { name: 'OneTrust', logo: `${TOOL_ICONS}/onetrust.svg` },
+      { name: 'ServiceNow GRC', logo: `${TOOL_ICONS}/servicenow.svg` },
+      { name: 'Drata', logo: `${TOOL_ICONS}/drata.svg` },
+      { name: 'Vanta', logo: `${TOOL_ICONS}/vanta.svg` },
+      { name: 'BigID', logo: `${TOOL_ICONS}/bigid.svg` },
+      { name: 'Collibra', logo: `${TOOL_ICONS}/collibra.svg` },
     ],
   },
   {
