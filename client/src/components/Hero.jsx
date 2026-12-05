@@ -95,23 +95,19 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
           {/* Tablet band: the wide crop, anchored to its bottom edge so the
               laughing faces sit mid-frame with the gowns running off the lower
               edge instead of a strip of empty sky above them. */}
-          <img
-            src={HERO_BANNER_IMG}
-            alt="American FutureTech graduates celebrating at commencement"
-            width="1920"
-            height="1080"
-            fetchpriority="high"
-            decoding="async"
-            // A hidden <img> is still downloaded, so without this every phone
-            // would fetch the wide crop on top of its own square one. Lazy is
-            // enough: from `sm` up the band is on screen at load, so it fetches
-            // immediately, and below `sm` it has no layout box at all.
-            loading="lazy"
-            // The photo is not a still backdrop: it opens (fade + a 7% settle)
-            // and then breathes on a 30s loop, which is the animation the copy
-            // is timed against below (`.anim-hero-banner`, index.css).
-            className="anim-hero-banner w-full h-full object-cover object-[50%_100%] lg:object-[50%_28%]"
-          />
+          <picture className="block w-full h-full">
+            <source media="(min-width: 640px)" srcSet={HERO_BANNER_IMG} />
+            <img
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              alt="American FutureTech graduates celebrating at commencement"
+              width="1920"
+              height="1080"
+              fetchPriority="high"
+              decoding="async"
+              loading="eager"
+              className="anim-hero-banner w-full h-full object-cover object-[50%_100%] lg:object-[50%_28%]"
+            />
+          </picture>
 
           {/* Phone/tablet: a short rise that hides the photo's bottom edge
               without veiling the graduates' faces. */}
@@ -252,17 +248,26 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
               <div className="flex -space-x-2.5 overflow-hidden">
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/hero-technologist.jpg"
+                  src="/images/avatar-technologist.webp"
+                  width="36"
+                  height="36"
+                  loading="eager"
                   alt="Fellow Alum"
                 />
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/fellows-collaborating.jpg"
+                  src="/images/avatar-fellows.webp"
+                  width="36"
+                  height="36"
+                  loading="eager"
                   alt="Fellow Alum"
                 />
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/mentorship-session.jpg"
+                  src="/images/avatar-mentorship.webp"
+                  width="36"
+                  height="36"
+                  loading="eager"
                   alt="Fellow Alum"
                 />
                 <div className="inline-flex h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 bg-blue-900 text-blue-200 font-bold text-[10px] items-center justify-center shadow-2xs font-mono">
@@ -365,7 +370,7 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
                       width="1300"
                       height="1721"
                       loading="eager"
-                      fetchpriority="high"
+                      fetchPriority="high"
                       decoding="async"
                       className="w-full h-full object-cover object-[50%_40%] sm:object-[50%_16%] lg:object-[50%_50%]"
                     />

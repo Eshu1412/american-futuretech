@@ -532,6 +532,13 @@ if (process.env.NODE_ENV === 'production') {
         }
       },
     }));
+    app.use(['/assets', '/images'], (req, res) => {
+      res.status(404).json({
+        success: false,
+        code: 'ASSET_NOT_FOUND',
+        message: `Asset not found: ${req.originalUrl}`,
+      });
+    });
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();
       return serveClientHtml(req, res, next);

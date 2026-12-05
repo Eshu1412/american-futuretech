@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
 import HomeVideoShowcase from '../components/HomeVideoShowcase';
@@ -16,8 +16,6 @@ import AdmissionStepsSection from '../components/AdmissionStepsSection';
 import BrandBand from '../components/BrandBand';
 import CallToAction from '../components/CallToAction';
 import Footer from '../components/Footer';
-import LeadModal from '../components/LeadModal';
-import SyllabusModal from '../components/SyllabusModal';
 import AmbientBackground from '../components/AmbientBackground';
 import LearningJourney from '../components/LearningJourney';
 import ToolsSection from '../components/ToolsSection';
@@ -26,6 +24,9 @@ import PersonalizedLearningSection from '../components/PersonalizedLearningSecti
 import FaqAccordion from '../components/common/FaqAccordion';
 import { useThemeMode } from '../context/ThemeModeContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+
+const LeadModal = lazy(() => import('../components/LeadModal'));
+const SyllabusModal = lazy(() => import('../components/SyllabusModal'));
 
 /**
  * Public marketing homepage.
@@ -174,18 +175,24 @@ export default function HomePage() {
       <Footer onOpenLeadModal={() => handleOpenLeadModal(null)} />
 
       {/* Interactive Modals */}
-      <LeadModal
-        isOpen={isLeadModalOpen}
-        onClose={() => setIsLeadModalOpen(false)}
-        preselectedCourse={selectedCourse}
-      />
+      <Suspense fallback={null}>
+        {isLeadModalOpen && (
+          <LeadModal
+            isOpen={isLeadModalOpen}
+            onClose={() => setIsLeadModalOpen(false)}
+            preselectedCourse={selectedCourse}
+          />
+        )}
 
-      <SyllabusModal
-        isOpen={isSyllabusModalOpen}
-        onClose={() => setIsSyllabusModalOpen(false)}
-        course={selectedCourse}
-        onApplyNow={(course) => handleOpenLeadModal(course)}
-      />
+        {isSyllabusModalOpen && (
+          <SyllabusModal
+            isOpen={isSyllabusModalOpen}
+            onClose={() => setIsSyllabusModalOpen(false)}
+            course={selectedCourse}
+            onApplyNow={(course) => handleOpenLeadModal(course)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

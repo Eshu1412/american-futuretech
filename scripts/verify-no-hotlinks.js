@@ -117,12 +117,23 @@ const contextBefore = (text, index) => {
   return text.slice(lineStart, index);
 };
 
+const isCspOriginAllowlist = (url, context) => {
+  if (!/['"]img-src['"]\s*:/.test(context)) return false;
+  try {
+    const parsed = new URL(url.startsWith('//') ? `https:${url}` : url);
+    return parsed.pathname === '/' && !parsed.search && !parsed.hash;
+  } catch {
+    return false;
+  }
+};
+
 const isViolation = (url, context) => {
   if (!/^(https?:)?\/\//i.test(url)) return false;          // relative paths are ours
   // Prose that happens to start with a scheme ("https://… or upload a photo")
   // is a placeholder, not a request the browser would ever make.
   if (/\s/.test(url)) return false;
   if (OWN_ORIGIN.test(url)) return false;                    // same origin is 'self'
+  if (isCspOriginAllowlist(url, context)) return false;      // CSP img-src origin allowlist
   if (IMAGE_EXT.test(url)) return true;
   const host = (() => {
     try {

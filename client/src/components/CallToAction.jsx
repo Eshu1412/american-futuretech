@@ -86,6 +86,8 @@ export default function CallToAction({ onOpenLeadModal }) {
                   slot="cta-launch"
                   src={art}
                   fallbackSrc={ctaLaunchSvg}
+                  width="400"
+                  height="307"
                   alt={illustrationAltFor(settings, 'cta-launch', 'Launch Your Tech Career')}
                   className={
                     artIsPhoto

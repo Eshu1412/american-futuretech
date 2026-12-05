@@ -282,6 +282,8 @@ export default function Navbar({ onOpenLeadModal, onNavigateSection }) {
             <img
               src="/images/logo-horizontal.webp"
               alt="American FutureTech"
+              width="800"
+              height="291"
               // The logo is in the first screen on every page: it must not wait
               // for the lazy-image default the build applies to other <img>s.
               loading="eager"

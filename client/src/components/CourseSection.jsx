@@ -168,6 +168,8 @@ export default function CourseSection({ onSelectCourse, onOpenSyllabusModal }) {
                   <img
                     src={MICROSOFT_CERTIFICATES[activeCertIdx].image}
                     alt={MICROSOFT_CERTIFICATES[activeCertIdx].title}
+                    width="800"
+                    height="533"
                     className="w-full h-auto max-h-[210px] sm:max-h-[240px] object-contain transition-transform duration-300 group-hover:contrast-105"
                   />
                   <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-[2px]">
